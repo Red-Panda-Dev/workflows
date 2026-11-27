@@ -340,12 +340,9 @@ async def save_unp_mapping(
                     grouped_files[unp].append(entry.model_dump())
             continue
 
-        # File was not an archive - check if it still exists
-        if not original_filepath.exists():
-            # File doesn't exist and wasn't an archive - skip (download failed?)
-            continue
-
-        # File still exists - check if it was converted
+        # File was not an archive - check conversion cleanup FIRST: the converter
+        # deletes the source office file after a successful conversion, so an
+        # exists() check alone would silently drop converted records from the mapping
         source_file_str = str(original_filepath)
         if source_file_str in cleaned_up_files:
             # File was converted and deleted - find the .md
@@ -360,6 +357,11 @@ async def save_unp_mapping(
                     converted_from=original_filename,
                 )
                 grouped_files[unp].append(entry.model_dump())
+            continue
+
+        # Source was not converted - it must still exist on disk
+        if not original_filepath.exists():
+            # File doesn't exist and wasn't converted - skip (download failed?)
             continue
 
         # File exists and wasn't converted - keep as is
