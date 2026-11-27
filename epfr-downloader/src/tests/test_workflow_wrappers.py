@@ -203,6 +203,38 @@ class TestSaveUnpMappingConvertedLineage:
         assert files[0]["extracted_from"] is None
 
     @pytest.mark.anyio
+    async def test_conversion_lineage_when_source_deleted(self, tmp_path: Path):
+        """A converted file whose source was deleted by cleanup still appears as .md.
+
+        The converter removes the source office document after a successful
+        conversion, so the mapping must consult cleaned_up_files before checking
+        whether the original file exists on disk.
+        """
+        holder = _holder()
+        record = _record(holder=holder)
+
+        unp_dir = tmp_path / holder.unp
+        unp_dir.mkdir()
+        (unp_dir / "1.md").write_text("# Converted content", encoding="utf-8")
+        # Source 1.doc intentionally absent: converter deleted it after conversion
+
+        source_file_str = str(unp_dir / "1.doc")
+
+        await save_unp_mapping(
+            records=[record],
+            output_dir=str(tmp_path),
+            download_stats={"file_map": {"1": "1.doc"}, "by_unp": {holder.unp: {"files": ["1.doc"]}}},
+            extraction_stats={"by_unp": {}},
+            conversion_stats={"cleaned_up_files": [source_file_str]},
+        )
+
+        data = json.loads((tmp_path / "unp_file_mapping.json").read_text(encoding="utf-8"))
+        files = data[holder.unp]["files"]
+        assert len(files) == 1
+        assert files[0]["filename"] == "1.md"
+        assert files[0]["converted_from"] == "1.doc"
+
+    @pytest.mark.anyio
     async def test_conversion_lineage_for_extracted_file(self, tmp_path: Path):
         """An archive-extracted file that was then converted shows both lineage fields."""
         holder = _holder()
