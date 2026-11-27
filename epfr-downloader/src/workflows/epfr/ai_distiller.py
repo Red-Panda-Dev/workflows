@@ -183,7 +183,18 @@ class AIDistiller:
         response = await mistralai_chat_parse(request, response_format_obj)
         if not response.choices or not response.choices[0].message or not response.choices[0].message.content:
             raise ValueError("No parsed response from Mistral")
-        return _RawExtraction.model_validate_json(_content_to_text(response.choices[0].message.content))
+        choice = response.choices[0]
+        text = _content_to_text(choice.message.content)
+        if not text.strip():
+            # Reasoning models can spend the whole token budget on the thinking chunk and emit no answer.
+            # With temperature 0 a retry repeats this, so fail fast with an actionable message.
+            usage = getattr(response, "usage", None)
+            raise ValueError(
+                f"Model returned no answer text (finish_reason={choice.finish_reason}, "
+                f"completion_tokens={getattr(usage, 'completion_tokens', None)}, max_tokens={self.max_tokens}); "
+                "raise EPFR_AI_MAX_TOKENS or use a non-reasoning EPFR_AI_MODEL"
+            )
+        return _RawExtraction.model_validate_json(text)
 
     async def extract_with_retry(self, markdown_text: str, max_retries: int, file_path: Path) -> _RawExtraction:
         """Extract with exponential backoff retry for transient AI failures.
