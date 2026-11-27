@@ -183,7 +183,7 @@ class AIDistiller:
         response = await mistralai_chat_parse(request, response_format_obj)
         if not response.choices or not response.choices[0].message or not response.choices[0].message.content:
             raise ValueError("No parsed response from Mistral")
-        return _RawExtraction.model_validate_json(str(response.choices[0].message.content))
+        return _RawExtraction.model_validate_json(_content_to_text(response.choices[0].message.content))
 
     async def extract_with_retry(self, markdown_text: str, max_retries: int, file_path: Path) -> _RawExtraction:
         """Extract with exponential backoff retry for transient AI failures.
@@ -248,6 +248,31 @@ class AIDistiller:
                 raise RuntimeError(f"AI extraction failed for {file_path}: {type(exc).__name__}: {exc}") from exc
 
         raise RuntimeError(f"Unexpected retry loop completion for {file_path}")
+
+
+def _content_to_text(content: Any) -> str:
+    """Flatten Mistral message content into the plain JSON text of the answer.
+
+    Reasoning-capable models return ``content`` as a list of chunks (``ThinkChunk`` with the
+    reasoning trace followed by ``TextChunk`` with the answer) instead of a string. Calling
+    ``str()`` on that list yields its repr, which is not valid JSON, so only the text chunks
+    are joined and thinking chunks are dropped.
+
+    Args:
+        content: ``message.content`` — either a string or a list of chunk objects.
+
+    Returns:
+        str: The concatenated text of all ``text`` chunks, or the string unchanged.
+    """
+    if isinstance(content, str):
+        return content
+    parts: list[str] = []
+    for chunk in content:
+        if isinstance(chunk, str):
+            parts.append(chunk)
+        elif getattr(chunk, "type", None) == "text":
+            parts.append(str(chunk.text))
+    return "".join(parts)
 
 
 def _compute_retry_wait_seconds(attempt: int, *, is_rate_limited: bool) -> float:
