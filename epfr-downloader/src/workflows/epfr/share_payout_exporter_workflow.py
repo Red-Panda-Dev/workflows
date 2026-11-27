@@ -326,11 +326,13 @@ async def generate_share_payout_sql(
     scan_result: SharePayoutScanResult,
     final_stats: dict[str, Any],
 ) -> dict[str, Any]:
-    """Generate SQL INSERT statements from the exported JSON.
+    """Generate SQL upsert statements from the exported JSON.
 
     This is Step 4/4 of the Share Payout Exporter workflow. It reads the
-    share_payouts_by_unp.json file and generates SQL INSERT statements for
-    the database, writing to share_dividends_insert.sql.
+    share_payouts_by_unp.json file and generates SQL for the database, writing
+    to share_dividends_insert.sql. The statement is an INSERT ... ON CONFLICT
+    upsert keyed on (share_uuid, period_year, period_type, period_number), so
+    re-running the pipeline overwrites existing rows with the new values.
 
     Args:
         scan_result: Output from scan_share_payout_export activity.
@@ -378,9 +380,10 @@ async def generate_share_payout_sql(
             f"NOW(), NOW(), TRUE)"
         )
 
-    rows: list[str] = []
-    seen: set[tuple] = set()
-
+    # Deduplicate by the upsert conflict key, keeping the last occurrence so the
+    # newest values win; emitting two rows with the same key in one INSERT would
+    # make Postgres fail with "ON CONFLICT DO UPDATE cannot affect row a second time".
+    unique_by_key: dict[tuple, str] = {}
     for _unp, payouts in data.items():
         for record in payouts:
             resolved_record_date = _resolve_record_date(record.get("record_date"), record.get("decision_date"))
@@ -389,25 +392,26 @@ async def generate_share_payout_sql(
                 record.get("period_year"),
                 record.get("period_type"),
                 record.get("period_number"),
-                record.get("amount_per_share"),
-                record.get("decision_date"),
-                resolved_record_date,
-                record.get("payment_date"),
             )
-            if key in seen:
-                continue
-            seen.add(key)
-            rows.append(generate_values_row(record, resolved_record_date))
+            unique_by_key[key] = generate_values_row(record, resolved_record_date)
 
+    rows = list(unique_by_key.values())
     values_block = ",\n".join(rows)
 
+    # Upsert: on a conflict with an existing row, overwrite the payout data with the
+    # new values, but keep created_at and is_frozen from the original row.
     sql_content = f"""INSERT INTO public.share_dividend(
     share_uuid, period_year, period_type, period_number,
     amount_per_share, decision_date, record_date, payment_date,
     created_at, updated_at, is_frozen)
 VALUES
 {values_block}
-ON CONFLICT DO NOTHING;"""
+ON CONFLICT (share_uuid, period_year, period_type, period_number) DO UPDATE SET
+    amount_per_share = EXCLUDED.amount_per_share,
+    decision_date = EXCLUDED.decision_date,
+    record_date = EXCLUDED.record_date,
+    payment_date = EXCLUDED.payment_date,
+    updated_at = NOW();"""
 
     # Atomic write
     sql_path.parent.mkdir(parents=True, exist_ok=True)
