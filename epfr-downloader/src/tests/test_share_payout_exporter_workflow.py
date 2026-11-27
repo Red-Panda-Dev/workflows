@@ -1088,7 +1088,7 @@ class TestGenerateSharePayoutSql:
         sql_text = sql_path.read_text(encoding="utf-8")
         assert "INSERT INTO public.share_dividend" in sql_text
         assert "uuid-common-1" in sql_text
-        assert "ON CONFLICT DO NOTHING" in sql_text
+        assert "ON CONFLICT (share_uuid, period_year, period_type, period_number) DO UPDATE SET" in sql_text
 
     @pytest.mark.anyio
     async def test_sql_values_row_format(self, tmp_path):
@@ -1120,6 +1120,61 @@ class TestGenerateSharePayoutSql:
         assert "'2026-01-10'" in values_line
         assert "'2026-02-15'" in values_line
         assert "NOW(), NOW(), TRUE)" in values_line
+
+    @pytest.mark.anyio
+    async def test_upsert_updates_payout_fields_but_not_created_at_or_is_frozen(self, tmp_path):
+        export_data = {
+            "100000001": [
+                {
+                    "share_uuid": "uuid-up",
+                    "period_year": 2026,
+                    "period_type": "annual",
+                    "period_number": 1,
+                    "amount_per_share": "0.50",
+                    "decision_date": "2026-01-15",
+                    "record_date": "2026-01-10",
+                    "payment_date": "2026-02-15",
+                },
+            ],
+        }
+        _write_export_json(tmp_path, export_data)
+        scan_result = _make_scan_result(tmp_path)
+
+        await generate_share_payout_sql(scan_result, {})
+
+        sql_text = (tmp_path / "share_dividends_insert.sql").read_text(encoding="utf-8")
+        conflict_clause = sql_text.split("ON CONFLICT", 1)[1]
+        assert "DO UPDATE SET" in conflict_clause
+        for column in ("amount_per_share", "decision_date", "record_date", "payment_date", "updated_at"):
+            assert f"{column} = EXCLUDED.{column}" in conflict_clause or f"{column} = NOW()" in conflict_clause
+        assert "created_at" not in conflict_clause
+        assert "is_frozen" not in conflict_clause
+
+    @pytest.mark.anyio
+    async def test_deduplicates_by_conflict_key_keeping_latest_values(self, tmp_path):
+        base = {
+            "share_uuid": "uuid-key",
+            "period_year": 2026,
+            "period_type": "annual",
+            "period_number": 1,
+            "decision_date": "2026-01-15",
+            "record_date": "2026-01-10",
+            "payment_date": "2026-02-15",
+        }
+        export_data = {
+            "100000001": [dict(base, amount_per_share="0.50")],
+            "200000002": [dict(base, amount_per_share="0.75")],
+        }
+        _write_export_json(tmp_path, export_data)
+        scan_result = _make_scan_result(tmp_path)
+
+        result = await generate_share_payout_sql(scan_result, {})
+
+        assert result["sql_records"] == 1
+        sql_text = (tmp_path / "share_dividends_insert.sql").read_text(encoding="utf-8")
+        values_lines = [line for line in sql_text.splitlines() if "uuid-key" in line]
+        assert len(values_lines) == 1
+        assert "0.75" in values_lines[0]
 
     @pytest.mark.anyio
     async def test_deduplicates_identical_records(self, tmp_path):
@@ -1226,7 +1281,7 @@ class TestGenerateSharePayoutSql:
 
         sql_text = sql_path.read_text(encoding="utf-8")
         assert "INSERT INTO public.share_dividend" in sql_text
-        assert "ON CONFLICT DO NOTHING" in sql_text
+        assert "ON CONFLICT (share_uuid, period_year, period_type, period_number) DO UPDATE SET" in sql_text
 
         values_lines = [line for line in sql_text.splitlines() if line.strip().startswith("(")]
         assert len(values_lines) == 0
