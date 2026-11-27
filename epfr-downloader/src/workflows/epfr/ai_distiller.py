@@ -169,6 +169,9 @@ class AIDistiller:
                 choices, no message, or no content in the parsed response).
         """
         logger.debug(f"Sending extraction request: text_length={len(markdown_text)} chars")
+        # Read at call time (inside the activity) so the env override is honoured; empty means "do not send".
+        reasoning_effort = load_epfr_config().ai_reasoning_effort
+        extra: dict[str, Any] = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
         request = ChatCompletionRequest(
             model=self.model_name,
             messages=[
@@ -177,6 +180,7 @@ class AIDistiller:
             ],
             temperature=self.temperature,
             max_tokens=self.max_tokens,
+            **extra,
         )
         response_format_dict = response_format_from_pydantic_model(_RawExtraction)
         response_format_obj = ResponseFormat(**response_format_dict)

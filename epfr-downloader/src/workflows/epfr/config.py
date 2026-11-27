@@ -89,6 +89,7 @@ class EpfrConfig:
     ai_timeout: int
     ai_max_retries: int
     ai_max_tokens: int
+    ai_reasoning_effort: str
     ai_retry_backoff_base: int
     ai_retry_backoff_max: int
     ai_retry_backoff_max_429: int
@@ -140,6 +141,7 @@ EPFR_DEFAULTS = EpfrConfig(
     ai_timeout=60,
     ai_max_retries=3,
     ai_max_tokens=4000,
+    ai_reasoning_effort="low",
     ai_retry_backoff_base=2,
     ai_retry_backoff_max=30,
     ai_retry_backoff_max_429=90,
@@ -186,6 +188,7 @@ _ENV_FIELDS: list[tuple[str, type, str, str | None]] = [
     ("ai_timeout", int, "EPFR_AI_TIMEOUT", "positive_int"),
     ("ai_max_retries", int, "EPFR_AI_MAX_RETRIES", "positive_int"),
     ("ai_max_tokens", int, "EPFR_AI_MAX_TOKENS", "positive_int"),
+    ("ai_reasoning_effort", str, "EPFR_AI_REASONING_EFFORT", "reasoning_effort"),
     ("ai_retry_backoff_base", int, "EPFR_AI_RETRY_BACKOFF_BASE", "positive_int"),
     ("ai_retry_backoff_max", int, "EPFR_AI_RETRY_BACKOFF_MAX", "positive_int"),
     ("ai_retry_backoff_max_429", int, "EPFR_AI_RETRY_BACKOFF_MAX_429", "positive_int"),
@@ -225,6 +228,10 @@ def _parse_value(raw: str, target_type: type, env_key: str) -> object:
         raise ValueError(f"Invalid value for {env_key}: {raw!r}") from exc
 
 
+# Empty string disables the parameter (non-reasoning models reject it).
+_REASONING_EFFORTS = frozenset({"", "none", "minimal", "low", "medium", "high", "xhigh"})
+
+
 def _validate(value: object, validation_kind: str | None, env_key: str) -> None:
     if validation_kind is None:
         return
@@ -240,6 +247,9 @@ def _validate(value: object, validation_kind: str | None, env_key: str) -> None:
     elif validation_kind == "non_negative_float":
         if not isinstance(value, (int, float)) or value < 0:
             raise ValueError(f"{env_key} must be a non-negative number, got {value!r}")
+    elif validation_kind == "reasoning_effort":
+        if value not in _REASONING_EFFORTS:
+            raise ValueError(f"{env_key} must be one of {sorted(_REASONING_EFFORTS)} or empty, got {value!r}")
     elif validation_kind == "bool":
         pass
 
@@ -387,6 +397,7 @@ AI_TEMPERATURE: float = EPFR_DEFAULTS.ai_temperature
 AI_TIMEOUT: int = EPFR_DEFAULTS.ai_timeout
 AI_MAX_RETRIES: int = EPFR_DEFAULTS.ai_max_retries
 AI_MAX_TOKENS: int = EPFR_DEFAULTS.ai_max_tokens
+AI_REASONING_EFFORT: str = EPFR_DEFAULTS.ai_reasoning_effort
 AI_RETRY_BACKOFF_BASE: int = EPFR_DEFAULTS.ai_retry_backoff_base
 AI_RETRY_BACKOFF_MAX: int = EPFR_DEFAULTS.ai_retry_backoff_max
 AI_RETRY_BACKOFF_MAX_429: int = EPFR_DEFAULTS.ai_retry_backoff_max_429
