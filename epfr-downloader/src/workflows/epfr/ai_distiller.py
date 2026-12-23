@@ -118,7 +118,7 @@ class AIDistiller:
     Attributes:
         system_instruction: The full system prompt sent to Mistral, including the
             loaded template with reference date substituted.
-        model_name: Identifier of the Mistral model to use (e.g., "ministral-8b-latest").
+        model_name: Identifier of the Mistral model to use (e.g., "mistral-5-0-nano").
         temperature: Model temperature for controlling randomness (0.0 for deterministic).
         max_tokens: Maximum tokens to generate in the response.
     """
@@ -127,7 +127,7 @@ class AIDistiller:
         """Initialize AI distiller with model config and reference date.
 
         Args:
-            model_name: Mistral model identifier (e.g., "ministral-8b-latest", "mistral-large-latest").
+            model_name: Mistral model identifier (e.g., "mistral-5-0-nano", "mistral-large-latest").
             temperature: Model temperature for controlling output randomness. Use 0.0 for
                 deterministic extractions (recommended for structured data extraction).
             reference_date: ISO 8601 date string (YYYY-MM-DD) used as the reference

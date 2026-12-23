@@ -52,7 +52,7 @@ SQL generation runs **inside** the workflow (activity 4). The old standalone `ge
 
 | File | Role | Key exports |
 |------|------|-------------|
-| `config.py` | All constants & tuning knobs (`EpfrConfig` / `EPFR_DEFAULTS`; `EPFR_*` env-overridable) | `BASE_API_URL`, `FIRST_PAGE_NO` (=0), `MAX_CONCURRENT_DOWNLOADS` (10), `MAX_CONCURRENT_OCR` (2), `MAX_PDF_SIZE_BYTES` (50 MiB), `OCR_MODEL`, `OCR_SUPPORTED_EXTENSIONS`, `AI_MODEL` (`ministral-8b-latest`), `AI_MAX_RETRIES`, `AI_FILE_DELAY`, `SHARE_DIVIDENDS_SQL_FILENAME` |
+| `config.py` | All constants & tuning knobs (`EpfrConfig` / `EPFR_DEFAULTS`; `EPFR_*` env-overridable) | `BASE_API_URL`, `FIRST_PAGE_NO` (=0), `MAX_CONCURRENT_DOWNLOADS` (10), `MAX_CONCURRENT_OCR` (2), `MAX_PDF_SIZE_BYTES` (50 MiB), `OCR_MODEL`, `OCR_SUPPORTED_EXTENSIONS`, `AI_MODEL` (`mistral-5-0-nano`), `AI_MAX_RETRIES`, `AI_FILE_DELAY`, `SHARE_DIVIDENDS_SQL_FILENAME` |
 | `models.py` | Pydantic shapes for all 4 workflows + API + AI extraction | `EpfrRecord`, `EpfrApiResponse`, workflow I/O models, `EpfrDividendEntry` (has `model_validator`), `EpfrSharePayoutExportRow`, scan/process result models |
 | `client.py` | aiohttp HTTP client | `build_page_url()`, `build_download_url()`, `fetch_page()`, `download_file()`, `download_all_files()`, `_get_unp()` |
 | `detector.py` | Magic-byte file detection | `SIGNATURES`, `_detect_ole2_extension()`, `detect_file_extension()`, `build_filename()` |
@@ -237,7 +237,7 @@ No circular imports. Leaf modules (no inbound business imports): `config.py`, `m
 
 ### ai_distiller.py
 - `AIDistiller`: sequential processing of companies/files with a configurable delay (`AI_FILE_DELAY`) to avoid rate limits.
-- Model: `AI_MODEL` (default `ministral-8b-latest`; `mistral-large-latest` and others are accepted). Configurable per run via the workflow input `model_name`.
+- Model: `AI_MODEL` (default `mistral-5-0-nano`; `mistral-large-latest` and others are accepted). Configurable per run via the workflow input `model_name`.
 - Retry: `AI_MAX_RETRIES` with exponential backoff for transient errors (429/502/503, timeout, overload).
 - `autofilled_fields` tracking: records which fields were inferred vs explicitly extracted, for downstream quality review.
 - Consumed by `ai_distiller_workflow.py`'s `process_ai_distillation` activity.

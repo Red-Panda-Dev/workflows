@@ -136,7 +136,7 @@ class TestEnvOverridePrecedence:
         assert defaults.max_pages == 10
         assert defaults.page_delay == 1.0
         assert defaults.first_page_no == 0
-        assert defaults.ai_model == "ministral-8b-latest"
+        assert defaults.ai_model == "mistral-5-0-nano"
         assert defaults.ocr_model == "mistral-ocr-latest"
         assert defaults.max_concurrent_downloads == 10
         assert defaults.download_timeout == 120
@@ -376,7 +376,7 @@ class TestDefaultsMatchEnvExample:
 
     def test_ai_model(self, _clean_config):
         d = self._defaults(_clean_config)
-        assert d.ai_model == "ministral-8b-latest"
+        assert d.ai_model == "mistral-5-0-nano"
 
     def test_ai_temperature(self, _clean_config):
         d = self._defaults(_clean_config)
@@ -483,7 +483,7 @@ class TestInputResolution:
     def test_ai_distiller_input_defaults(self, _clean_config):
         mod = _clean_config
         resolved = mod.resolve_ai_distiller_input()
-        assert resolved["model_name"] == "ministral-8b-latest"
+        assert resolved["model_name"] == "mistral-5-0-nano"
         assert resolved["temperature"] == 0.0
         assert resolved["max_retries"] == 3
 
