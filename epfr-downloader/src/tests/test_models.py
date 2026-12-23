@@ -302,10 +302,6 @@ class TestEpfrWorkflowInput:
 class TestEpfrAiDistillerInput:
     """Tests for AI distiller input validation."""
 
-    def test_temperature_must_be_non_negative(self):
-        with pytest.raises(ValidationError):
-            EpfrAiDistillerInput(temperature=-0.1)
-
     def test_max_retries_must_be_non_negative(self):
         with pytest.raises(ValidationError):
             EpfrAiDistillerInput(max_retries=-1)

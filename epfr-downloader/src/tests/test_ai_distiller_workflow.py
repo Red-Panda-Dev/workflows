@@ -48,7 +48,6 @@ def sample_ai_distiller_input(tmp_path):
         mapping_filename="unp_file_mapping.json",
         output_filename="ai_distilled_dividends.json",
         model_name="mistral-large-latest",
-        temperature=0.0,
         max_retries=3,
         file_delay_seconds=0.0,
     )
@@ -142,7 +141,6 @@ def sample_scan_result(tmp_path, sample_work_items):
         output_dir=str(tmp_path / "output"),
         output_filename="ai_distilled_dividends.json",
         model_name="mistral-large-latest",
-        temperature=0.0,
         max_retries=3,
         file_delay_seconds=0.0,
     )
@@ -292,7 +290,6 @@ class TestProcessAiDistillation:
             output_dir=str(tmp_path),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=3,
             file_delay_seconds=0.0,
         )
@@ -368,7 +365,6 @@ class TestProcessAiDistillation:
             output_dir=str(output_dir),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=0,
             file_delay_seconds=0.0,
         )
@@ -440,7 +436,6 @@ class TestProcessAiDistillation:
             output_dir=str(output_dir),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=0,
             file_delay_seconds=0.5,  # 500ms delay
         )
@@ -498,7 +493,6 @@ class TestProcessAiDistillation:
             output_dir=str(output_dir),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )
@@ -610,7 +604,6 @@ class TestFinalizeAiDistillation:
             output_dir=str(output_dir),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=3,
             file_delay_seconds=0.0,
         )
@@ -703,7 +696,6 @@ class TestFinalizeAiDistillation:
             output_dir=str(tmp_path),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=3,
             file_delay_seconds=0.0,
         )
@@ -753,7 +745,6 @@ class TestFinalizeAiDistillation:
             output_dir=str(output_dir),
             output_filename="output.json",
             model_name="test-model",
-            temperature=0.0,
             max_retries=3,
             file_delay_seconds=0.0,
         )

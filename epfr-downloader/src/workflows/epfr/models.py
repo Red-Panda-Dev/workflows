@@ -341,7 +341,6 @@ class EpfrAiDistillerInput(BaseModel):
     mapping_filename: str | None = Field(default=None, description="Input mapping filename inside output_dir")
     output_filename: str | None = Field(default=None, description="Output JSON filename inside output_dir")
     model_name: str | None = Field(default=None, description="Mistral model identifier for chat.parse extraction")
-    temperature: float | None = Field(default=None, ge=0.0, description="Mistral model temperature")
     max_retries: int | None = Field(
         default=None, ge=0, description="Maximum retry attempts for transient AI call failures"
     )
@@ -413,7 +412,6 @@ class AiDistillerScanResult(BaseModel):
         output_dir: Resolved output directory path.
         output_filename: Resolved output filename.
         model_name: Resolved Mistral model name.
-        temperature: Resolved model temperature.
         max_retries: Resolved maximum retry attempts.
         file_delay_seconds: Resolved delay between file processing.
     """
@@ -425,7 +423,6 @@ class AiDistillerScanResult(BaseModel):
     output_dir: str
     output_filename: str
     model_name: str
-    temperature: float
     max_retries: int
     max_tokens: int = 4000
     file_delay_seconds: float

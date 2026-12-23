@@ -41,7 +41,6 @@ class ResolvedAiDistillerInput(TypedDict):
     mapping_filename: str
     output_filename: str
     model_name: str
-    temperature: float
     max_retries: int
     max_tokens: int
     file_delay_seconds: float
@@ -85,7 +84,6 @@ class EpfrConfig:
     ocr_supported_extensions: set[str]
 
     ai_model: str
-    ai_temperature: float
     ai_timeout: int
     ai_max_retries: int
     ai_max_tokens: int
@@ -137,7 +135,6 @@ EPFR_DEFAULTS = EpfrConfig(
     ocr_model="mistral-ocr-latest",
     ocr_supported_extensions={".pdf", ".png", ".jpg", ".jpeg"},
     ai_model="mistral-5-0-nano",
-    ai_temperature=0.0,
     ai_timeout=60,
     ai_max_retries=3,
     ai_max_tokens=4000,
@@ -184,7 +181,6 @@ _ENV_FIELDS: list[tuple[str, type, str, str | None]] = [
     ("ocr_model", str, "EPFR_OCR_MODEL", "mistral-ocr-latest"),
     ("ocr_supported_extensions", set, "EPFR_OCR_SUPPORTED_EXTENSIONS", None),
     ("ai_model", str, "EPFR_AI_MODEL", "mistral-5-0-nano"),
-    ("ai_temperature", float, "EPFR_AI_TEMPERATURE", "non_negative_float"),
     ("ai_timeout", int, "EPFR_AI_TIMEOUT", "positive_int"),
     ("ai_max_retries", int, "EPFR_AI_MAX_RETRIES", "positive_int"),
     ("ai_max_tokens", int, "EPFR_AI_MAX_TOKENS", "positive_int"),
@@ -340,7 +336,6 @@ def resolve_ai_distiller_input(
     mapping_filename: str | None = None,
     output_filename: str | None = None,
     model_name: str | None = None,
-    temperature: float | None = None,
     max_retries: int | None = None,
     max_tokens: int | None = None,
     file_delay_seconds: float | None = None,
@@ -352,7 +347,6 @@ def resolve_ai_distiller_input(
         "mapping_filename": mapping_filename if mapping_filename is not None else cfg.mapping_filename,
         "output_filename": output_filename if output_filename is not None else cfg.ai_distilled_filename,
         "model_name": model_name if model_name is not None else cfg.ai_model,
-        "temperature": temperature if temperature is not None else cfg.ai_temperature,
         "max_retries": max_retries if max_retries is not None else cfg.ai_max_retries,
         "max_tokens": max_tokens if max_tokens is not None else cfg.ai_max_tokens,
         "file_delay_seconds": file_delay_seconds if file_delay_seconds is not None else float(cfg.ai_file_delay),
@@ -393,7 +387,6 @@ MAX_PDF_SIZE_BYTES: int = EPFR_DEFAULTS.max_pdf_size_bytes
 OCR_MODEL: str = EPFR_DEFAULTS.ocr_model
 OCR_SUPPORTED_EXTENSIONS: set[str] = EPFR_DEFAULTS.ocr_supported_extensions
 AI_MODEL: str = EPFR_DEFAULTS.ai_model
-AI_TEMPERATURE: float = EPFR_DEFAULTS.ai_temperature
 AI_TIMEOUT: int = EPFR_DEFAULTS.ai_timeout
 AI_MAX_RETRIES: int = EPFR_DEFAULTS.ai_max_retries
 AI_MAX_TOKENS: int = EPFR_DEFAULTS.ai_max_tokens

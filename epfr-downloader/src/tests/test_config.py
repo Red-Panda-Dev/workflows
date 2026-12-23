@@ -378,10 +378,6 @@ class TestDefaultsMatchEnvExample:
         d = self._defaults(_clean_config)
         assert d.ai_model == "mistral-5-0-nano"
 
-    def test_ai_temperature(self, _clean_config):
-        d = self._defaults(_clean_config)
-        assert d.ai_temperature == 0.0
-
     def test_ai_timeout(self, _clean_config):
         d = self._defaults(_clean_config)
         assert d.ai_timeout == 60
@@ -484,7 +480,6 @@ class TestInputResolution:
         mod = _clean_config
         resolved = mod.resolve_ai_distiller_input()
         assert resolved["model_name"] == "mistral-5-0-nano"
-        assert resolved["temperature"] == 0.0
         assert resolved["max_retries"] == 3
 
     def test_share_payout_input_defaults(self, _clean_config):

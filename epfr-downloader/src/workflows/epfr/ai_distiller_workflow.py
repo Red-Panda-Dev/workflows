@@ -61,7 +61,6 @@ async def scan_ai_distiller_files(input: EpfrAiDistillerInput) -> AiDistillerSca
         mapping_filename=input.mapping_filename,
         output_filename=input.output_filename,
         model_name=input.model_name,
-        temperature=input.temperature,
         max_retries=input.max_retries,
         max_tokens=input.max_tokens,
         file_delay_seconds=input.file_delay_seconds,
@@ -129,7 +128,6 @@ async def scan_ai_distiller_files(input: EpfrAiDistillerInput) -> AiDistillerSca
         output_dir=resolved["output_dir"],
         output_filename=resolved["output_filename"],
         model_name=resolved["model_name"],
-        temperature=resolved["temperature"],
         max_retries=resolved["max_retries"],
         max_tokens=resolved["max_tokens"],
         file_delay_seconds=resolved["file_delay_seconds"],
@@ -176,7 +174,6 @@ async def process_ai_distillation(
     reference_date = datetime.now(UTC).date().isoformat()
     distiller = AIDistiller(
         model_name=scan_result.model_name,
-        temperature=scan_result.temperature,
         reference_date=reference_date,
         max_tokens=scan_result.max_tokens,
     )

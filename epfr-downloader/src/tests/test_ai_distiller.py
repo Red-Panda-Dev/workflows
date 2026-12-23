@@ -517,9 +517,8 @@ def test_run_ai_distillation_uses_fixtures_without_network(
     }
 
     class FakeDistiller:
-        def __init__(self, model_name: str, temperature: float, reference_date: str) -> None:
+        def __init__(self, model_name: str, reference_date: str) -> None:
             self.model_name = model_name
-            self.temperature = temperature
             self.reference_date = reference_date
 
         async def extract_with_retry(self, markdown_text: str, max_retries: int, file_path: Path) -> _RawExtraction:
@@ -537,7 +536,6 @@ def test_run_ai_distillation_uses_fixtures_without_network(
                 mapping_filename="unp_file_mapping.json",
                 output_filename="ai_distilled_dividends.json",
                 model_name="fake-model",
-                temperature=0.0,
                 max_retries=2,
                 file_delay_seconds=0.0,
                 unps=selected_unps,
@@ -925,7 +923,7 @@ class TestAIDistillerInit:
         monkeypatch.setattr(ai_distiller, "__file__", str(tmp_path / "ai_distiller.py"))
         monkeypatch.setattr(ai_distiller, "_PROMPT_TEMPLATE", None)
 
-        distiller = AIDistiller(model_name="test-model", temperature=0.5, reference_date="2025-01-01")
+        distiller = AIDistiller(model_name="test-model", reference_date="2025-01-01")
         assert "2025-01-01" in distiller.system_instruction
         assert "{{REFERENCE_DATE}}" not in distiller.system_instruction
 
@@ -936,26 +934,24 @@ class TestAIDistillerInit:
         monkeypatch.setattr(ai_distiller, "__file__", str(tmp_path / "ai_distiller.py"))
         monkeypatch.setattr(ai_distiller, "_PROMPT_TEMPLATE", None)
 
-        distiller = AIDistiller(model_name="test", temperature=0.0, reference_date="2025-01-01")
+        distiller = AIDistiller(model_name="test", reference_date="2025-01-01")
         assert distiller.max_tokens == 4000
 
-    def test_stores_model_and_temperature(self, monkeypatch, tmp_path):
+    def test_stores_model(self, monkeypatch, tmp_path):
         prompt_dir = tmp_path / "prompts"
         prompt_dir.mkdir()
         (prompt_dir / "dividends_parsing.md").write_text("prompt", encoding="utf-8")
         monkeypatch.setattr(ai_distiller, "__file__", str(tmp_path / "ai_distiller.py"))
         monkeypatch.setattr(ai_distiller, "_PROMPT_TEMPLATE", None)
 
-        distiller = AIDistiller(model_name="mistral-large", temperature=0.3, reference_date="2025-01-01")
+        distiller = AIDistiller(model_name="mistral-large", reference_date="2025-01-01")
         assert distiller.model_name == "mistral-large"
-        assert distiller.temperature == 0.3
 
 
 class TestAIDistillerExtract:
     def _make_distiller(self):
         d = AIDistiller.__new__(AIDistiller)
         d.model_name = "test"
-        d.temperature = 0.0
         d.max_tokens = 4000
         d.system_instruction = "system prompt"
         return d
@@ -1237,7 +1233,7 @@ class TestRunAiDistillationIntegration:
         (tmp_path / "unp_file_mapping.json").write_text(json.dumps(mapping, ensure_ascii=False), encoding="utf-8")
 
         class FakeDistiller:
-            def __init__(self_inner, model_name, temperature, reference_date):
+            def __init__(self_inner, model_name, reference_date):
                 pass
 
             async def extract_with_retry(self_inner, markdown_text, max_retries, file_path):
@@ -1253,7 +1249,6 @@ class TestRunAiDistillationIntegration:
             "mapping_filename": "unp_file_mapping.json",
             "output_filename": "ai_distilled_dividends.json",
             "model_name": "fake",
-            "temperature": 0.0,
             "max_retries": 2,
             "file_delay_seconds": 0.0,
             "unps": None,
@@ -1271,7 +1266,6 @@ class TestRunAiDistillationIntegration:
                         mapping_filename="missing.json",
                         output_filename="out.json",
                         model_name="m",
-                        temperature=0.0,
                         max_retries=1,
                         file_delay_seconds=0.0,
                     )
@@ -1349,7 +1343,6 @@ class TestRunAiDistillationIntegration:
                     mapping_filename="unp_file_mapping.json",
                     output_filename="out.json",
                     model_name="m",
-                    temperature=0.0,
                     max_retries=1,
                     file_delay_seconds=0.0,
                 )
@@ -1381,7 +1374,6 @@ class TestRunAiDistillationIntegration:
                     mapping_filename="unp_file_mapping.json",
                     output_filename="out.json",
                     model_name="m",
-                    temperature=0.0,
                     max_retries=1,
                     file_delay_seconds=0.0,
                 )
@@ -1453,7 +1445,6 @@ class TestRunAiDistillationIntegration:
                         mapping_filename="m.json",
                         output_filename="o.json",
                         model_name="m",
-                        temperature=0.0,
                         max_retries=1,
                         file_delay_seconds=0.0,
                     )
@@ -1480,7 +1471,6 @@ class TestRunAiDistillationIntegration:
                     mapping_filename="unp_file_mapping.json",
                     output_filename="out.json",
                     model_name="m",
-                    temperature=0.0,
                     max_retries=1,
                     file_delay_seconds=0.0,
                 )
@@ -1508,7 +1498,6 @@ class TestRunAiDistillationIntegration:
                     mapping_filename="unp_file_mapping.json",
                     output_filename="out.json",
                     model_name="m",
-                    temperature=0.0,
                     max_retries=1,
                     file_delay_seconds=0.0,
                 )
@@ -1614,7 +1603,6 @@ class TestRunAiDistillationIntegration:
                     mapping_filename="unp_file_mapping.json",
                     output_filename="out.json",
                     model_name="m",
-                    temperature=0.0,
                     max_retries=1,
                     file_delay_seconds=0.0,
                 )
@@ -1657,7 +1645,6 @@ class TestRunAiDistillationIntegration:
                     mapping_filename="unp_file_mapping.json",
                     output_filename="out.json",
                     model_name="m",
-                    temperature=0.0,
                     max_retries=1,
                     file_delay_seconds=0.0,
                 )
@@ -1696,7 +1683,6 @@ class TestEpfrAiDistillerWorkflow:
             output_dir=str(tmp_path),
             output_filename="o.json",
             model_name="m",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )
@@ -1736,7 +1722,6 @@ class TestEpfrAiDistillerWorkflow:
             output_dir=str(tmp_path),
             mapping_filename="mapping.json",
             model_name="m",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )
@@ -1766,7 +1751,6 @@ class TestEpfrAiDistillerWorkflow:
             output_dir=str(tmp_path),
             output_filename="o.json",
             model_name="m",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )
@@ -1780,7 +1764,6 @@ class TestEpfrAiDistillerWorkflow:
             output_dir=str(tmp_path),
             mapping_filename="mapping.json",
             model_name="m",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )
@@ -1805,7 +1788,6 @@ class TestEpfrAiDistillerWorkflow:
             output_dir=str(tmp_path),
             output_filename="o.json",
             model_name="m",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )
@@ -1836,7 +1818,6 @@ class TestEpfrAiDistillerWorkflow:
             output_dir=str(tmp_path),
             mapping_filename="mapping.json",
             model_name="m",
-            temperature=0.0,
             max_retries=1,
             file_delay_seconds=0.0,
         )

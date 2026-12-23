@@ -119,17 +119,14 @@ class AIDistiller:
         system_instruction: The full system prompt sent to Mistral, including the
             loaded template with reference date substituted.
         model_name: Identifier of the Mistral model to use (e.g., "mistral-5-0-nano").
-        temperature: Model temperature for controlling randomness (0.0 for deterministic).
         max_tokens: Maximum tokens to generate in the response.
     """
 
-    def __init__(self, model_name: str, temperature: float, reference_date: str, max_tokens: int = 4000) -> None:
+    def __init__(self, model_name: str, reference_date: str, max_tokens: int = 4000) -> None:
         """Initialize AI distiller with model config and reference date.
 
         Args:
             model_name: Mistral model identifier (e.g., "mistral-5-0-nano", "mistral-large-latest").
-            temperature: Model temperature for controlling output randomness. Use 0.0 for
-                deterministic extractions (recommended for structured data extraction).
             reference_date: ISO 8601 date string (YYYY-MM-DD) used as the reference
                 point in the system prompt. Typically the current date when the distiller
                 is created.
@@ -140,14 +137,11 @@ class AIDistiller:
             - Substitutes {{REFERENCE_DATE}} placeholder in the template
             - Logs initialization details for audit trail
         """
-        logger.info(
-            f"Initializing AIDistiller: model={model_name}, temperature={temperature}, reference_date={reference_date}"
-        )
+        logger.info(f"Initializing AIDistiller: model={model_name}, reference_date={reference_date}")
 
         prompt_template = _load_prompt_template()
         self.system_instruction = prompt_template.replace("{{REFERENCE_DATE}}", reference_date)
         self.model_name = model_name
-        self.temperature = temperature
         self.max_tokens = max_tokens
         logger.info("AIDistiller ready: prompt_template_loaded=True")
 
@@ -178,7 +172,6 @@ class AIDistiller:
                 {"role": "system", "content": self.system_instruction},
                 {"role": "user", "content": markdown_text},
             ],
-            temperature=self.temperature,
             max_tokens=self.max_tokens,
             **extra,
         )
@@ -191,7 +184,7 @@ class AIDistiller:
         text = _content_to_text(choice.message.content)
         if not text.strip():
             # Reasoning models can spend the whole token budget on the thinking chunk and emit no answer.
-            # With temperature 0 a retry repeats this, so fail fast with an actionable message.
+            # Fail fast with an actionable message instead of retrying.
             usage = getattr(response, "usage", None)
             raise ValueError(
                 f"Model returned no answer text (finish_reason={choice.finish_reason}, "
@@ -600,7 +593,7 @@ async def run_ai_distillation(input: EpfrAiDistillerInput) -> dict[str, Any]:
     Args:
         input: Configuration for the AI distillation run. Must have all fields resolved
             (not None) before calling. Contains output_dir, mapping_filename, output_filename,
-            model_name, temperature, max_retries, file_delay_seconds, and optional unps filter.
+            model_name, max_retries, file_delay_seconds, and optional unps filter.
 
     Returns:
         dict: Statistics dictionary with keys:
@@ -618,7 +611,7 @@ async def run_ai_distillation(input: EpfrAiDistillerInput) -> dict[str, Any]:
     Business logic:
         - Reads mapping JSON from output_dir/mapping_filename to get company/file list
         - Supports optional UNP filtering via input.unps (processes only specified UNPs)
-        - Creates AIDistiller instance with configured model and temperature
+        - Creates AIDistiller instance with configured model
         - Processes companies sequentially (not in parallel) to avoid rate limiting
         - For each company, processes each markdown file:
           - Loads file content from output_dir/<unp>/<filename>
@@ -634,7 +627,6 @@ async def run_ai_distillation(input: EpfrAiDistillerInput) -> dict[str, Any]:
     assert input.mapping_filename is not None, "mapping_filename must be resolved"
     assert input.output_filename is not None, "output_filename must be resolved"
     assert input.model_name is not None, "model_name must be resolved"
-    assert input.temperature is not None, "temperature must be resolved"
     assert input.max_retries is not None, "max_retries must be resolved"
     assert input.file_delay_seconds is not None, "file_delay_seconds must be resolved"
     output_root = Path(input.output_dir)
@@ -659,7 +651,7 @@ async def run_ai_distillation(input: EpfrAiDistillerInput) -> dict[str, Any]:
     else:
         logger.info("No UNP filter — processing all companies")
 
-    distiller = AIDistiller(input.model_name, input.temperature, reference_date)
+    distiller = AIDistiller(input.model_name, reference_date)
 
     result: dict[str, dict[str, Any]] = {}
     total_files = 0
