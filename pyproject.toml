@@ -5,8 +5,8 @@ requires-python = '>=3.14,<3.15'
 
 [project.optional-dependencies]
 style = [
-    "ruff==0.16.10",
-    "ty==0.0.85",
+    "ruff==0.17.7",
+    "ty==1.4.0",
 ]
 
 [tool.ruff]
